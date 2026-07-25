@@ -1,0 +1,854 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz Bíblico - Competição</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:Segoe UI,sans-serif;background:linear-gradient(135deg,#1a1a2e,#16213e,#0f3460);min-height:100vh;display:flex;justify-content:center;align-items:center;padding:20px;color:#fff}
+.container{background:rgba(255,255,255,.05);backdrop-filter:blur(10px);border-radius:20px;padding:30px;max-width:750px;width:100%;box-shadow:0 8px 32px rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.1);position:relative}
+h1{text-align:center;font-size:28px;margin-bottom:15px;background:linear-gradient(45deg,#f7c948,#f5a623);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.admin-top{text-align:center;margin-bottom:20px;display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+.admin-btn{display:inline-flex;align-items:center;gap:8px;padding:10px 22px;border-radius:50px;font-size:14px;font-weight:600;text-decoration:none;transition:all .3s;border:none;cursor:pointer}
+.admin-btn-whatsapp{background:linear-gradient(135deg,#25D366,#128C7E);color:#fff;box-shadow:0 4px 15px rgba(37,211,102,.3)}
+.admin-btn-whatsapp:hover{transform:translateY(-2px);box-shadow:0 6px 25px rgba(37,211,102,.5)}
+.admin-btn-email{background:linear-gradient(135deg,#f7c948,#f5a623);color:#1a1a2e;box-shadow:0 4px 15px rgba(247,201,72,.3)}
+.admin-btn-email:hover{transform:translateY(-2px);box-shadow:0 6px 25px rgba(247,201,72,.5)}
+.admin-label{text-align:center;font-size:12px;color:rgba(255,255,255,.35);margin-top:4px;width:100%;letter-spacing:1px}
+.btn-sound{position:absolute;top:20px;right:20px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);color:rgba(255,255,255,.5);width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:16px;transition:all .3s;display:flex;align-items:center;justify-content:center}
+.btn-sound:hover{background:rgba(255,255,255,.15);color:#fff}
+.btn-sound.muted{color:#ff6b6b;border-color:rgba(255,107,107,.3)}
+.section{display:none}
+.section.active{display:block}
+
+/* Registration */
+.reg-form{display:flex;gap:10px;margin-bottom:15px}
+.reg-form input{flex:1;padding:10px 14px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.1);color:#fff;font-size:14px;outline:none}
+.reg-form input:focus{border-color:#f7c948}
+.reg-form input::placeholder{color:rgba(255,255,255,.4)}
+.reg-list{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px;min-height:40px}
+.reg-player{background:rgba(247,201,72,.15);border:1px solid rgba(247,201,72,.3);border-radius:20px;padding:6px 14px;font-size:14px;display:flex;align-items:center;gap:8px}
+.reg-player .remove{cursor:pointer;color:#ff6b6b;font-weight:700;font-size:16px;line-height:1}
+.reg-player .remove:hover{color:#ff4757}
+.reg-count{text-align:center;font-size:13px;color:rgba(255,255,255,.5);margin-bottom:15px}
+
+/* Game top */
+.game-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;flex-wrap:wrap;gap:10px}
+.current-player{font-size:18px;font-weight:600}
+.current-player span{color:#f7c948}
+.phase-badge{font-size:13px;background:rgba(247,201,72,.15);padding:4px 12px;border-radius:12px;color:#f7c948}
+.players-score{display:flex;flex-wrap:wrap;gap:6px;font-size:13px}
+.players-score .ps-item{background:rgba(255,255,255,.06);padding:4px 10px;border-radius:12px;white-space:nowrap}
+.players-score .ps-item.eliminated{opacity:.3;text-decoration:line-through}
+.players-score .ps-item .ps-name{color:rgba(255,255,255,.7)}
+.players-score .ps-item .ps-pts{color:#f7c948;font-weight:700}
+
+.timer-container{text-align:center;margin-bottom:15px}
+.timer-bar{height:8px;background:rgba(255,255,255,.1);border-radius:4px;overflow:hidden;margin-top:6px}
+.timer-fill{height:100%;background:linear-gradient(90deg,#f7c948,#f5a623);border-radius:4px;transition:width 1s linear;width:100%}
+.timer-fill.warning{background:linear-gradient(90deg,#ff6b6b,#ee5a24)}
+.timer-fill.paused{background:linear-gradient(90deg,#74b9ff,#0984e3)}
+.timer-text{font-size:32px;font-weight:700;font-variant-numeric:tabular-nums}
+.timer-text.warning{color:#ff6b6b}
+.timer-text.paused{color:#74b9ff}
+
+.btn{padding:10px 24px;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;transition:all .3s}
+.btn-primary{background:linear-gradient(45deg,#f7c948,#f5a623);color:#1a1a2e}
+.btn-primary:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 4px 15px rgba(247,201,72,.4)}
+.btn-primary:disabled{opacity:.5;cursor:not-allowed}
+.btn-pause{background:rgba(255,107,107,.2);color:#ff6b6b;border:1px solid rgba(255,107,107,.3)}
+.btn-pause:hover{background:rgba(255,107,107,.3)}
+.btn-continue{background:rgba(46,213,115,.2);color:#2ed573;border:1px solid rgba(46,213,115,.3)}
+.btn-continue:hover{background:rgba(46,213,115,.3)}
+.btn-next{background:linear-gradient(45deg,#2ed573,#26de81);color:#1a1a2e;display:none;margin:0 auto}
+.btn-next.active{display:block}
+.btn-next:hover{transform:translateY(-2px);box-shadow:0 4px 15px rgba(46,213,115,.4)}
+.btn-show-answer{display:none;margin:0 auto 10px;background:rgba(247,201,72,.15);color:#f7c948;border:1px solid rgba(247,201,72,.3)}
+.btn-show-answer.active{display:block}
+.btn-show-answer:hover{background:rgba(247,201,72,.25)}
+.btn-add{background:rgba(46,213,115,.2);color:#2ed573;border:1px solid rgba(46,213,115,.3)}
+.btn-add:hover{background:rgba(46,213,115,.3)}
+.btn-danger{background:rgba(255,107,107,.15);color:#ff6b6b;border:1px solid rgba(255,107,107,.2);padding:6px 14px;font-size:12px}
+.btn-danger:hover{background:rgba(255,107,107,.3)}
+select option{background:#1a1a2e;color:#fff}
+.overlay select option{background:#1a1a2e;color:#fff}
+
+.question-area{background:rgba(255,255,255,.08);border-radius:12px;padding:24px;margin-bottom:20px;min-height:100px;display:none}
+.question-area.active{display:block}
+.question-area .reference{font-size:13px;color:rgba(255,255,255,.5);margin-bottom:10px}
+.question-area .verse-text{font-size:20px;line-height:1.6;font-style:italic;text-align:center}
+.question-area .verse-text .blank{color:#f7c948;font-weight:700;border-bottom:2px dashed #f7c948;padding:0 6px;font-size:22px}
+
+.options{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px;display:none}
+.options.active{display:grid}
+.option-btn{padding:14px;border:2px solid rgba(255,255,255,.15);border-radius:10px;background:rgba(255,255,255,.05);color:#fff;font-size:16px;cursor:pointer;transition:all .3s;text-align:center;word-break:break-word}
+.option-btn:hover:not(:disabled){background:rgba(247,201,72,.15);border-color:#f7c948;transform:translateY(-2px)}
+.option-btn.correct{background:rgba(46,213,115,.2);border-color:#2ed573;color:#2ed573}
+.option-btn.wrong{background:rgba(255,107,107,.2);border-color:#ff6b6b;color:#ff6b6b}
+.option-btn:disabled{cursor:not-allowed;opacity:.7}
+.feedback{text-align:center;font-size:18px;min-height:30px;margin-bottom:15px;display:none}
+.feedback.active{display:block}
+.feedback.correct{color:#2ed573}
+.feedback.wrong{color:#ff6b6b}
+.feedback.timeout{color:#f7c948}
+
+/* Overlays */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;justify-content:center;align-items:center;z-index:100;flex-direction:column;gap:20px;padding:30px;text-align:center}
+.overlay.active{display:flex}
+.overlay h2{font-size:36px;color:#f7c948}
+.overlay h3{font-size:28px;color:#fff}
+.overlay p{font-size:18px;color:rgba(255,255,255,.7);max-width:500px}
+.overlay .eliminated-list{margin:10px 0}
+.overlay .eliminated-list .el-name{color:#ff6b6b;font-size:20px;font-weight:600;margin:4px 0}
+.overlay .highlight{color:#2ed573;font-weight:700}
+.overlay .btn{font-size:18px;padding:14px 40px}
+.overlay .winner-name{font-size:48px;color:#f7c948;font-weight:700;margin:10px 0}
+.overlay .trophy{font-size:80px}
+.overlay .lb-mini{width:100%;max-width:400px;margin:10px 0}
+.lb-mini-item{display:flex;justify-content:space-between;padding:8px 14px;background:rgba(255,255,255,.06);border-radius:8px;margin:4px 0}
+.lb-mini-item .pos{color:rgba(255,255,255,.5);min-width:30px}
+.lb-mini-item .nome{flex:1;text-align:left;margin-left:10px}
+.lb-mini-item .pts{color:#f7c948;font-weight:600}
+
+@media(max-width:500px){.container{padding:20px}.options{grid-template-columns:1fr}.question-area .verse-text{font-size:17px}}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <h1>Quiz Bíblico</h1>
+  <button class="btn-sound" id="soundBtn">🔊</button>
+
+  <div class="admin-top">
+    <a class="admin-btn admin-btn-whatsapp" href="https://wa.me/258834087419" target="_blank">📱 WhatsApp</a>
+    <a class="admin-btn admin-btn-email" href="mailto:reaveendesonia@gmail.com">✉️ Email</a>
+    <div class="admin-label">Falar Com o Administrador</div>
+  </div>
+
+  <!-- ===== REGISTRATION ===== -->
+  <div class="section active" id="regSection">
+    <p style="text-align:center;margin-bottom:20px;color:rgba(255,255,255,.6)">Cadastre os jogadores (máx. 10) para iniciar a competição</p>
+    <div class="reg-form">
+      <input type="text" id="playerNameInput" placeholder="Nome do jogador" maxlength="20">
+      <button class="btn btn-add" id="addPlayerBtn" disabled>Adicionar</button>
+    </div>
+    <div class="reg-list" id="playerList"></div>
+    <div class="reg-count" id="playerCount">0 / 10 jogadores</div>
+    <div style="text-align:center;margin-top:5px">
+      <button class="btn btn-primary" id="startCompBtn" disabled>Iniciar Competição ▶</button>
+    </div>
+  </div>
+
+  <!-- ===== GAME ===== -->
+  <div class="section" id="gameSection">
+    <div class="game-header">
+      <div class="current-player">Vez de: <span id="currentPlayerName">—</span></div>
+      <div class="phase-badge" id="phaseBadge">Fase 1</div>
+    </div>
+    <div class="players-score" id="playersScoreBar" style="margin-bottom:12px"></div>
+
+    <div class="timer-container">
+      <div class="timer-text" id="timerText">30</div>
+      <div class="timer-bar">
+        <div class="timer-fill" id="timerFill"></div>
+      </div>
+    </div>
+
+    <div class="controls" style="justify-content:space-between">
+      <button class="btn btn-pause" id="pauseBtn">⏸ Pausar</button>
+      <button class="btn btn-continue" id="continueBtn">▶ Continuar</button>
+      <span style="font-size:13px;color:rgba(255,255,255,.4);align-self:center" id="progressText">1/5</span>
+    </div>
+
+    <div class="question-area" id="questionArea">
+      <div class="reference" id="verseReference"></div>
+      <div class="verse-text" id="verseText"></div>
+    </div>
+
+    <div class="options" id="optionsContainer"></div>
+
+    <div class="feedback" id="feedback"></div>
+
+    <button class="btn btn-show-answer" id="showAnswerBtn">👁 Ver resposta</button>
+    <button class="btn btn-next" id="nextBtn">Próxima ➜</button>
+  </div>
+
+  <!-- ===== OVERLAYS ===== -->
+  <div class="overlay" id="phaseOverlay">
+    <h2 id="phaseTitle">Fase 1</h2>
+    <p id="phaseDesc">Cada jogador responde 5 perguntas</p>
+    <button class="btn btn-primary" id="phaseStartBtn">Começar Fase ▶</button>
+  </div>
+
+  <div class="overlay" id="turnOverlay">
+    <h2 id="turnPlayerName">Jogador</h2>
+    <p style="margin-bottom:10px">Sua vez de responder!</p>
+    <div id="turnSelectors" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:12px">
+      <select id="turnBookSelect" style="padding:8px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.1);color:#fff;font-size:13px;outline:none;width:180px">
+        <option value="">Livro</option>
+      </select>
+      <select id="turnChapterSelect" style="padding:8px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.1);color:#fff;font-size:13px;outline:none;width:70px" disabled>
+        <option value="">Cap.</option>
+      </select>
+      <input type="text" id="turnVersesInput" placeholder="Versículos (ex: 1,3,5)" style="padding:8px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.1);color:#fff;font-size:13px;outline:none;width:160px" disabled>
+    </div>
+    <button class="btn btn-primary" id="startTurnBtn">▶ Começar</button>
+  </div>
+
+  <div class="overlay" id="eliminationOverlay">
+    <h2 style="color:#ff6b6b">⛔ Fim da Fase!</h2>
+    <div id="eliminationContent">
+      <p>Jogadores eliminados:</p>
+      <div class="eliminated-list" id="eliminatedList"></div>
+      <p style="margin-top:15px">Classificação parcial:</p>
+      <div class="lb-mini" id="partialRanking"></div>
+    </div>
+    <button class="btn btn-primary" id="nextPhaseBtn">Próxima Fase ▶</button>
+  </div>
+
+  <div class="overlay" id="winnerOverlay">
+    <div class="trophy">🏆</div>
+    <h2>CAMPEÃO</h2>
+    <div class="winner-name" id="winnerName">—</div>
+    <p id="winnerStats">0 pts • 0/0 acertos</p>
+    <div class="lb-mini" id="finalRanking" style="margin-top:10px"></div>
+    <button class="btn btn-primary" id="playAgainBtn">Jogar Novamente ▶</button>
+  </div>
+</div>
+
+<script>
+const livros = [
+  {id:"Gênesis",caps:50},{id:"Êxodo",caps:40},{id:"Levítico",caps:27},
+  {id:"Números",caps:36},{id:"Deuteronômio",caps:34},{id:"Josué",caps:24},
+  {id:"Juízes",caps:21},{id:"Rute",caps:4},{id:"1 Samuel",caps:31},
+  {id:"2 Samuel",caps:24},{id:"1 Reis",caps:22},{id:"2 Reis",caps:25},
+  {id:"1 Crônicas",caps:29},{id:"2 Crônicas",caps:36},{id:"Esdras",caps:10},
+  {id:"Neemias",caps:13},{id:"Ester",caps:10},{id:"Jó",caps:42},
+  {id:"Salmos",caps:150},{id:"Provérbios",caps:31},{id:"Eclesiastes",caps:12},
+  {id:"Cantares",caps:8},{id:"Isaías",caps:66},{id:"Jeremias",caps:52},
+  {id:"Lamentações",caps:5},{id:"Ezequiel",caps:48},{id:"Daniel",caps:12},
+  {id:"Oseias",caps:14},{id:"Joel",caps:3},{id:"Amós",caps:9},
+  {id:"Obadias",caps:1},{id:"Jonas",caps:4},{id:"Miqueias",caps:7},
+  {id:"Naum",caps:3},{id:"Habacuque",caps:3},{id:"Sofonias",caps:3},
+  {id:"Ageu",caps:2},{id:"Zacarias",caps:14},{id:"Malaquias",caps:4},
+  {id:"Mateus",caps:28},{id:"Marcos",caps:16},{id:"Lucas",caps:24},
+  {id:"João",caps:21},{id:"Atos",caps:28},{id:"Romanos",caps:16},
+  {id:"1 Coríntios",caps:16},{id:"2 Coríntios",caps:13},{id:"Gálatas",caps:6},
+  {id:"Efésios",caps:6},{id:"Filipenses",caps:4},{id:"Colossenses",caps:4},
+  {id:"1 Tessalonicenses",caps:5},{id:"2 Tessalonicenses",caps:3},
+  {id:"1 Timóteo",caps:6},{id:"2 Timóteo",caps:4},{id:"Tito",caps:3},
+  {id:"Filemom",caps:1},{id:"Hebreus",caps:13},{id:"Tiago",caps:5},
+  {id:"1 Pedro",caps:5},{id:"2 Pedro",caps:3},{id:"1 João",caps:5},
+  {id:"2 João",caps:1},{id:"3 João",caps:1},{id:"Judas",caps:1},
+  {id:"Apocalipse",caps:22}
+];
+
+const STOP_WORDS = new Set([
+  'o','a','os','as','e','de','da','do','das','dos','em','no','na','nos','nas',
+  'um','uma','uns','umas','que','com','para','por','ao','aos','à','às',
+  'se','mas','mais','como','ele','ela','eles','elas','seu','sua','seus','suas',
+  'lhe','lhes','me','te','nos','vos','eu','tu','nós','vós','este','esta',
+  'isto','esse','essa','isso','aquele','aquela','aquilo','quem','cujo','cuja',
+  'nem','pois','ser','são','era','foi','também','lá','ali','aqui',
+  'já','sim','não','ou','diz','disse','tem','têm','há','muito','bem','sem',
+  'até','depois','quando','todo','toda','todos','todas','cada','&',';',':'
+]);
+
+const PHASES = [
+  { name: 'Fase 1', qpp: 5, survivors: null },
+  { name: 'Fase 2', qpp: 3, survivors: null },
+  { name: 'Final', qpp: 2, survivors: 2 }
+];
+
+let players = [];
+let currentPhase = 0;
+let currentRound = 0;
+let timer = null;
+let tempoRestante = 30;
+let respondendo = false;
+let pausado = false;
+let tempoEsgotado = false;
+let perguntaAtual = null;
+let versosCache = {};
+let currentPlayerIndex = -1;
+
+// DOM
+const regSection = document.getElementById('regSection');
+const gameSection = document.getElementById('gameSection');
+const compBookSelect = document.getElementById('turnBookSelect');
+const compChapterSelect = document.getElementById('turnChapterSelect');
+const compVersesInput = document.getElementById('turnVersesInput');
+const playerList = document.getElementById('playerList');
+const playerCount = document.getElementById('playerCount');
+const startCompBtn = document.getElementById('startCompBtn');
+const currentPlayerName = document.getElementById('currentPlayerName');
+const phaseBadge = document.getElementById('phaseBadge');
+const playersScoreBar = document.getElementById('playersScoreBar');
+const timerText = document.getElementById('timerText');
+const timerFill = document.getElementById('timerFill');
+const pauseBtn = document.getElementById('pauseBtn');
+const continueBtn = document.getElementById('continueBtn');
+const questionArea = document.getElementById('questionArea');
+const verseReference = document.getElementById('verseReference');
+const verseText = document.getElementById('verseText');
+const optionsContainer = document.getElementById('optionsContainer');
+const feedback = document.getElementById('feedback');
+const showAnswerBtn = document.getElementById('showAnswerBtn');
+const nextBtn = document.getElementById('nextBtn');
+const progressText = document.getElementById('progressText');
+// Overlays
+const phaseOverlay = document.getElementById('phaseOverlay');
+const phaseTitle = document.getElementById('phaseTitle');
+const phaseDesc = document.getElementById('phaseDesc');
+const phaseStartBtn = document.getElementById('phaseStartBtn');
+const turnOverlay = document.getElementById('turnOverlay');
+const turnPlayerName = document.getElementById('turnPlayerName');
+const startTurnBtn = document.getElementById('startTurnBtn');
+const eliminationOverlay = document.getElementById('eliminationOverlay');
+const eliminatedList = document.getElementById('eliminatedList');
+const partialRanking = document.getElementById('partialRanking');
+const nextPhaseBtn = document.getElementById('nextPhaseBtn');
+const winnerOverlay = document.getElementById('winnerOverlay');
+const winnerName = document.getElementById('winnerName');
+const winnerStats = document.getElementById('winnerStats');
+const finalRanking = document.getElementById('finalRanking');
+const playAgainBtn = document.getElementById('playAgainBtn');
+
+// ---- Registration ----
+populateBookSelect(compBookSelect);
+
+function populateBookSelect(select) {
+  livros.forEach(l => {
+    const opt = document.createElement('option');
+    opt.value = l.id; opt.textContent = l.id; select.appendChild(opt);
+  });
+}
+
+compBookSelect.addEventListener('change', () => {
+  const livro = livros.find(l => l.id === compBookSelect.value);
+  compChapterSelect.innerHTML = '<option value="">Cap.</option>';
+  if (livro) {
+    for (let i = 1; i <= livro.caps; i++) {
+      const opt = document.createElement('option');
+      opt.value = i; opt.textContent = i; compChapterSelect.appendChild(opt);
+    }
+  }
+  compChapterSelect.disabled = !livro;
+  compVersesInput.disabled = !livro;
+});
+playerNameInput.addEventListener('input', () => { addPlayerBtn.disabled = !playerNameInput.value.trim(); });
+playerNameInput.addEventListener('keydown', e => { if (e.key === 'Enter' && playerNameInput.value.trim()) addPlayer(); });
+addPlayerBtn.addEventListener('click', addPlayer);
+
+function addPlayer() {
+  const name = playerNameInput.value.trim();
+  if (!name || players.length >= 10) return;
+  if (players.some(p => p.name.toLowerCase() === name.toLowerCase())) { alert('Nome já cadastrado!'); return; }
+  players.push({ name, score: 0, acertos: 0, total: 0, eliminado: false });
+  playerNameInput.value = ''; addPlayerBtn.disabled = true;
+  renderPlayerList(); updateStartBtn();
+}
+
+function removePlayer(index) {
+  players.splice(index, 1); renderPlayerList(); updateStartBtn();
+}
+
+function renderPlayerList() {
+  playerList.innerHTML = '';
+  players.forEach((p, i) => {
+    const div = document.createElement('div'); div.className = 'reg-player';
+    div.innerHTML = `${p.name} <span class="remove" data-index="${i}">×</span>`;
+    div.querySelector('.remove').addEventListener('click', () => removePlayer(i));
+    playerList.appendChild(div);
+  });
+  playerCount.textContent = `${players.length} / 10 jogadores`;
+}
+
+function updateStartBtn() {
+  startCompBtn.disabled = players.length < 2;
+}
+startCompBtn.addEventListener('click', iniciarCompeticao);
+
+// ---- Game Logic ----
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; }
+  return arr;
+}
+
+function limparPalavra(w) { return w.replace(/[^a-zA-ZÀ-ÿ0-9]/g, ''); }
+
+function escolherPalavra(texto) {
+  const pals = texto.split(/\s+/).filter(w => w.length > 0);
+  const cand = pals.filter(w => { const l = limparPalavra(w).toLowerCase(); return l.length >= 4 && !STOP_WORDS.has(l); });
+  if (!cand.length) return null;
+  return limparPalavra(cand[Math.floor(Math.random() * cand.length)]);
+}
+
+function obterPalavrasUnicas(verses, excluir) {
+  const set = new Set(); const ex = excluir.toLowerCase();
+  verses.forEach(v => v.text.split(/\s+/).forEach(w => { const l = limparPalavra(w).toLowerCase(); if (l.length >= 4 && !STOP_WORDS.has(l) && l !== ex) set.add(l); }));
+  return [...set];
+}
+
+function criarPergunta(verse) {
+  const texto = verse.text.trim();
+  const palavra = escolherPalavra(texto);
+  if (!palavra) return null;
+  const regex = new RegExp('\\b' + palavra.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i');
+  const textoComBlank = texto.replace(regex, match => '___');
+  const pool = obterPalavrasUnicas(versosCache[`${compBookSelect.value}|${compChapterSelect.value}`] || [], palavra);
+  shuffle(pool);
+  let opcoes = [palavra.toLowerCase()];
+  for (let i = 0; i < pool.length && opcoes.length < 4; i++) { if (!opcoes.includes(pool[i])) opcoes.push(pool[i]); }
+  while (opcoes.length < 4) {
+    const extras = ['senhor','povo','casa','mão','dia','céu','terra','filho','homem','mundo',
+      'graça','paz','vida','amor','fé','esperança','justiça','sabedoria','glória','reino'];
+    const r = extras[Math.floor(Math.random() * extras.length)];
+    if (!opcoes.includes(r)) opcoes.push(r);
+  }
+  shuffle(opcoes);
+  return { textoOriginal: texto, textoComBlank, palavraCorreta: palavra.toLowerCase(), options: opcoes, verseNum: parseInt(verse.verse) };
+}
+
+function getActivePlayers() { return players.filter(p => !p.eliminado); }
+
+function getActivePlayerCount() { return players.filter(p => !p.eliminado).length; }
+
+function resetPlayersScore() {
+  players.forEach(p => { if (!p.eliminado) { p.score = 0; p.acertos = 0; p.total = 0; } });
+}
+
+function pararTimer() { if (timer) { clearInterval(timer); timer = null; } pausado = false; pauseBtn.style.display = 'inline-block'; continueBtn.style.display = 'none'; }
+
+function iniciarTimer() {
+  tempoRestante = 30; pausado = false; tempoEsgotado = false;
+  pauseBtn.style.display = 'inline-block'; continueBtn.style.display = 'none';
+  timerText.textContent = tempoRestante; timerFill.style.width = '100%';
+  timerFill.className = 'timer-fill'; timerText.className = 'timer-text'; respondendo = true;
+  timer = setInterval(() => {
+    tempoRestante--; timerText.textContent = tempoRestante;
+    timerFill.style.width = (tempoRestante / 30 * 100) + '%';
+    if (tempoRestante <= 5) {
+      timerFill.className = 'timer-fill warning';
+      timerText.className = 'timer-text warning';
+      if (tempoRestante > 0) somTimerTick();
+    }
+    if (tempoRestante <= 0) {
+      clearInterval(timer); timer = null;
+      tempoEsgotado = true;
+      feedback.textContent = '⏰ Tempo esgotado!'; feedback.className = 'feedback active timeout';
+      showAnswerBtn.classList.add('active');
+      somTimeout();
+    }
+  }, 1000);
+}
+
+pauseBtn.addEventListener('click', () => {
+  if (!respondendo || tempoEsgotado || pausado) return;
+  pararTimer();
+  pausado = true;
+  pauseBtn.style.display = 'none';
+  continueBtn.style.display = 'inline-block';
+  timerFill.className = 'timer-fill paused';
+  timerText.className = 'timer-text paused';
+});
+
+continueBtn.addEventListener('click', () => {
+  if (!pausado) return;
+  pausado = false;
+  continueBtn.style.display = 'none';
+  pauseBtn.style.display = 'inline-block';
+  timerFill.className = tempoRestante <= 5 ? 'timer-fill warning' : 'timer-fill';
+  timerText.className = tempoRestante <= 5 ? 'timer-text warning' : 'timer-text';
+  timer = setInterval(() => {
+    tempoRestante--; timerText.textContent = tempoRestante;
+    timerFill.style.width = (tempoRestante / 30 * 100) + '%';
+    if (tempoRestante <= 5) {
+      timerFill.className = 'timer-fill warning';
+      timerText.className = 'timer-text warning';
+      if (tempoRestante > 0) somTimerTick();
+    }
+    if (tempoRestante <= 0) { clearInterval(timer); timer = null; tempoEsgotado = true; feedback.textContent = '⏰ Tempo esgotado!'; feedback.className = 'feedback active timeout'; showAnswerBtn.classList.add('active'); somTimeout(); }
+  }, 1000);
+});
+
+showAnswerBtn.addEventListener('click', () => { if (tempoEsgotado) revelarResposta(); });
+
+function revelarResposta() {
+  tempoEsgotado = false; respondendo = false; showAnswerBtn.classList.remove('active'); pararTimer();
+  const btns = optionsContainer.querySelectorAll('.option-btn');
+  btns.forEach(b => { b.disabled = true; if (b.dataset.value === perguntaAtual.palavraCorreta) b.classList.add('correct'); });
+  feedback.textContent = `A palavra era "${perguntaAtual.palavraCorreta}"`; feedback.className = 'feedback active timeout';
+  verseText.innerHTML = perguntaAtual.textoOriginal;
+  const p = getActivePlayers()[currentPlayerIndex];
+  if (p) p.total++;
+  atualizarScoreBar();
+  fimQuestao();
+}
+
+function responder(valor) {
+  if (!respondendo && !tempoEsgotado) return;
+  respondendo = false; tempoEsgotado = false; showAnswerBtn.classList.remove('active'); pararTimer();
+  const btns = optionsContainer.querySelectorAll('.option-btn');
+  btns.forEach(b => b.disabled = true);
+  const p = getActivePlayers()[currentPlayerIndex];
+  let msg = '', classe = '';
+  if (valor === perguntaAtual.palavraCorreta) { msg = 'Correto! ✓'; classe = 'correct'; p.score += 10; p.acertos++; }
+  else { msg = `Errado! A palavra era "${perguntaAtual.palavraCorreta}"`; classe = 'wrong'; }
+  p.total++;
+  btns.forEach(b => { if (b.dataset.value === perguntaAtual.palavraCorreta) b.classList.add('correct'); else if (b.dataset.value === valor) b.classList.add('wrong'); });
+  feedback.textContent = msg; feedback.className = `feedback active ${classe}`;
+  verseText.innerHTML = perguntaAtual.textoOriginal;
+  atualizarScoreBar();
+  fimQuestao();
+}
+
+function fimQuestao() {
+  setTimeout(proximoJogador, 800);
+}
+
+function mostrarPergunta() {
+  tempoEsgotado = false; showAnswerBtn.classList.remove('active');
+  feedback.className = 'feedback'; feedback.classList.remove('active'); nextBtn.classList.remove('active');
+  questionArea.classList.add('active'); optionsContainer.classList.add('active');
+
+  const p = getActivePlayers()[currentPlayerIndex];
+  perguntaAtual = p._questions[currentRound];
+  const qpp = PHASES[currentPhase].qpp;
+  progressText.textContent = `${currentRound+1}/${qpp}`;
+  currentPlayerName.textContent = p.name;
+
+  verseReference.textContent = `${p.book} ${p.chapter}:${perguntaAtual.verseNum}`;
+  verseText.innerHTML = perguntaAtual.textoComBlank;
+
+  optionsContainer.innerHTML = '';
+  perguntaAtual.options.forEach(opt => {
+    const btn = document.createElement('button'); btn.className = 'option-btn';
+    btn.textContent = opt; btn.dataset.value = opt;
+    btn.addEventListener('click', () => { if (respondendo || tempoEsgotado) responder(opt); });
+    optionsContainer.appendChild(btn);
+  });
+  iniciarTimer();
+}
+
+function atualizarScoreBar() {
+  playersScoreBar.innerHTML = '';
+  players.forEach((p, i) => {
+    const div = document.createElement('div'); div.className = 'ps-item' + (p.eliminado ? ' eliminated' : '');
+    div.innerHTML = `<span class="ps-name">${p.name}</span> <span class="ps-pts">${p.score}</span>`;
+    playersScoreBar.appendChild(div);
+  });
+}
+
+// ---- Competition Flow ----
+async function iniciarCompeticao() {
+  if (players.length < 2) return;
+  regSection.classList.remove('active');
+  gameSection.classList.add('active');
+  currentPhase = 0;
+  players.forEach(p => { p.score = 0; p.acertos = 0; p.total = 0; p.eliminado = false; });
+  atualizarScoreBar();
+  mostrarFase(0);
+}
+
+function mostrarFase(faseIdx) {
+  currentPhase = faseIdx;
+  currentRound = 0;
+  currentPlayerIndex = -1;
+  getActivePlayers().forEach(p => { p._questions = null; });
+  const phase = PHASES[faseIdx];
+  const active = getActivePlayers();
+  const survivors = phase.survivors || Math.max(2, Math.ceil(active.length * 0.5));
+  phaseBadge.textContent = phase.name;
+  phaseTitle.textContent = `${phase.name} — ${phase.qpp} perguntas cada`;
+  phaseDesc.textContent = `${active.length} jogadores • ${survivors} se classificam`;
+  phaseOverlay.classList.add('active');
+  phaseStartBtn.onclick = () => {
+    phaseOverlay.classList.remove('active');
+    currentPlayerIndex = -1;
+    proximoJogador();
+  };
+  resetPlayersScore();
+  atualizarScoreBar();
+}
+
+function proximoJogador() {
+  questionArea.classList.remove('active'); optionsContainer.classList.remove('active');
+  feedback.className = 'feedback'; feedback.classList.remove('active'); nextBtn.classList.remove('active');
+  pararTimer();
+
+  const active = getActivePlayers();
+  const qpp = PHASES[currentPhase].qpp;
+
+  // Move to next player, handle round wrap
+  currentPlayerIndex++;
+  if (currentPlayerIndex >= active.length) {
+    currentPlayerIndex = 0;
+    currentRound++;
+    if (currentRound >= qpp) {
+      mostrarEliminacao();
+      return;
+    }
+  }
+
+  const p = active[currentPlayerIndex];
+
+  if (!p._questions) {
+    // First time this player selects book in this phase
+    if (p.book) compBookSelect.value = p.book; else compBookSelect.value = '';
+    const evt = new Event('change'); compBookSelect.dispatchEvent(evt);
+    if (p.chapter && p.book) compChapterSelect.value = p.chapter;
+    compVersesInput.value = p.verses || '';
+    turnOverlay.classList.add('active');
+    turnPlayerName.textContent = p.name;
+    document.getElementById('turnSelectors').style.display = '';
+    startTurnBtn.textContent = '⏳ Carregar...';
+    startTurnBtn.disabled = true;
+    function checkReady() {
+      startTurnBtn.disabled = !(compBookSelect.value && compChapterSelect.value);
+      startTurnBtn.textContent = (compBookSelect.value && compChapterSelect.value) ? '▶ Começar' : '⏳ Carregar...';
+    }
+    checkReady();
+    compBookSelect.onchange = () => {
+      const livro = livros.find(l => l.id === compBookSelect.value);
+      compChapterSelect.innerHTML = '<option value="">Cap.</option>';
+      if (livro) for (let i = 1; i <= livro.caps; i++) { const o = document.createElement('option'); o.value = i; o.textContent = i; compChapterSelect.appendChild(o); }
+      compChapterSelect.disabled = !livro; compVersesInput.disabled = !livro;
+      checkReady();
+    };
+    compChapterSelect.onchange = checkReady;
+    compVersesInput.oninput = checkReady;
+    startTurnBtn.onclick = async () => {
+      const livro = compBookSelect.value, capitulo = compChapterSelect.value;
+      if (!livro || !capitulo) return;
+      p.book = livro; p.chapter = capitulo; p.verses = compVersesInput.value.trim();
+      startTurnBtn.disabled = true; startTurnBtn.textContent = '⏳ Carregando...';
+      compBookSelect.onchange = null; compChapterSelect.onchange = null; compVersesInput.oninput = null;
+      turnOverlay.classList.remove('active');
+      try {
+        const key = `${livro}|${capitulo}`;
+        let verses;
+        if (versosCache[key]) verses = versosCache[key];
+        else {
+          const url = `https://bible-api.com/${encodeURIComponent(livro)}+${capitulo}?translation=almeida`;
+          const res = await fetch(url);
+          if (!res.ok) throw new Error('Erro');
+          const data = await res.json(); verses = data.verses || []; versosCache[key] = verses;
+        }
+        if (verses.length < 2) throw new Error('Capítulo muito pequeno');
+        const versesInput = p.verses;
+        if (versesInput) {
+          const nums = new Set();
+          const parts = versesInput.split(/[,;\-]/);
+          for (const part of parts) {
+            const t = part.trim(); if (!t) continue;
+            const n = parseInt(t); if (!isNaN(n) && n > 0) nums.add(n);
+          }
+          if (nums.size > 0) {
+            verses = verses.filter(v => nums.has(parseInt(v.verse)));
+            if (verses.length < 1) {
+              const disponiveis = versosCache[key].map(v => v.verse).join(', ');
+              throw new Error(`Nenhum versículo encontrado. Versículos disponíveis: ${disponiveis}`);
+            }
+          }
+        }
+        const numQ = Math.min(qpp, verses.length, 10);
+        shuffle(verses);
+        const qs = [];
+        for (let i = 0; i < verses.length && qs.length < numQ; i++) {
+          const q = criarPergunta(verses[i]);
+          if (q) qs.push(q);
+        }
+        if (qs.length === 0) throw new Error('Não foi possível gerar perguntas');
+        p._questions = qs;
+        currentPlayerName.textContent = p.name;
+        mostrarPergunta();
+      } catch (e) {
+        alert('Erro: ' + e.message + '. Tente outro.');
+        turnOverlay.classList.add('active');
+        startTurnBtn.disabled = false; startTurnBtn.textContent = '▶ Começar';
+      }
+    };
+  } else {
+    // Already has questions, just show turn prompt without selectors
+    document.getElementById('turnSelectors').style.display = 'none';
+    turnOverlay.classList.add('active');
+    turnPlayerName.textContent = p.name;
+    startTurnBtn.textContent = '▶ Responder';
+    startTurnBtn.disabled = false;
+    startTurnBtn.onclick = () => {
+      turnOverlay.classList.remove('active');
+      currentPlayerName.textContent = p.name;
+      mostrarPergunta();
+    };
+  }
+}
+
+function mostrarEliminacao(forcarFim) {
+  questionArea.classList.remove('active'); optionsContainer.classList.remove('active');
+  feedback.className = 'feedback'; feedback.classList.remove('active'); nextBtn.classList.remove('active');
+  pararTimer();
+
+  const active = getActivePlayers();
+  const sorted = [...active].sort((a, b) => b.score - a.score);
+
+  if (forcarFim || sorted.length <= 2 || currentPhase >= PHASES.length - 1) {
+    mostrarVencedor(sorted);
+    return;
+  }
+
+  const survivors = Math.max(2, Math.ceil(sorted.length * 0.5));
+  const eliminados = sorted.slice(survivors);
+
+  eliminados.forEach(p => { p.eliminado = true; });
+
+  // Build elimination UI
+  eliminatedList.innerHTML = eliminados.length ? '' : '<p style="color:#2ed573">Ninguém foi eliminado!</p>';
+  eliminados.forEach(p => {
+    const d = document.createElement('div'); d.className = 'el-name'; d.textContent = `✕ ${p.name} — ${p.score} pts`;
+    eliminatedList.appendChild(d);
+  });
+
+  partialRanking.innerHTML = '';
+  sorted.forEach((p, i) => {
+    if (eliminados.includes(p)) return;
+    const d = document.createElement('div'); d.className = 'lb-mini-item';
+    d.innerHTML = `<span class="pos">#${i+1}</span><span class="nome">${p.name}</span><span class="pts">${p.score} pts</span>`;
+    partialRanking.appendChild(d);
+  });
+
+  const remaining = sorted.slice(0, survivors);
+  if (remaining.length <= 2 && currentPhase + 1 >= PHASES.length - 1) {
+    nextPhaseBtn.textContent = 'Ir para Final ▶';
+  } else {
+    nextPhaseBtn.textContent = 'Próxima Fase ▶';
+  }
+
+  eliminationOverlay.classList.add('active');
+  nextPhaseBtn.onclick = () => {
+    eliminationOverlay.classList.remove('active');
+    mostrarFase(currentPhase + 1);
+  };
+}
+
+function mostrarVencedor(sorted) {
+  gameSection.classList.remove('active');
+  winnerOverlay.classList.add('active');
+  const winner = sorted[0];
+  winnerName.textContent = winner.name;
+  winnerStats.textContent = `${winner.score} pts • ${winner.acertos}/${winner.total} acertos (${winner.total > 0 ? Math.round(winner.acertos/winner.total*100) : 0}%)`;
+
+  finalRanking.innerHTML = '';
+  sorted.forEach((p, i) => {
+    const d = document.createElement('div'); d.className = 'lb-mini-item';
+    const pct = p.total > 0 ? Math.round(p.acertos/p.total*100) : 0;
+    d.innerHTML = `<span class="pos">#${i+1}</span><span class="nome">${p.name}</span><span class="pts">${p.score} pts (${pct}%)</span>`;
+    finalRanking.appendChild(d);
+  });
+}
+
+playAgainBtn.addEventListener('click', () => {
+  winnerOverlay.classList.remove('active');
+  regSection.classList.add('active');
+});
+
+nextBtn.addEventListener('click', () => {
+  if (!respondendo) proximoJogador();
+});
+
+// ---- SOUND SYSTEM ----
+let somAtivo = true;
+let audioCtx = null;
+const soundBtn = document.getElementById('soundBtn');
+
+soundBtn.addEventListener('click', () => {
+  somAtivo = !somAtivo;
+  soundBtn.textContent = somAtivo ? '🔊' : '🔇';
+  soundBtn.classList.toggle('muted', !somAtivo);
+});
+
+function getAudioCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+
+function tocarTom(freq, duracao, tipo, volume) {
+  if (!somAtivo) return;
+  try {
+    const ctx = getAudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = tipo || 'sine';
+    osc.frequency.setValueAtTime(freq, ctx.currentTime);
+    gain.gain.setValueAtTime(volume || 0.3, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duracao);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(ctx.currentTime); osc.stop(ctx.currentTime + duracao);
+  } catch(e) {}
+}
+
+function somAcerto() {
+  if (!somAtivo) return;
+  tocarTom(523, 0.15, 'sine', 0.3);
+  setTimeout(() => tocarTom(659, 0.15, 'sine', 0.3), 100);
+  setTimeout(() => tocarTom(784, 0.25, 'sine', 0.3), 200);
+}
+
+function somErro() {
+  if (!somAtivo) return;
+  tocarTom(200, 0.3, 'sawtooth', 0.2);
+  setTimeout(() => tocarTom(150, 0.4, 'sawtooth', 0.2), 150);
+}
+
+function somTimeout() {
+  if (!somAtivo) return;
+  for (let i = 0; i < 3; i++) {
+    setTimeout(() => tocarTom(440, 0.15, 'square', 0.15), i * 200);
+  }
+}
+
+function somFase() {
+  if (!somAtivo) return;
+  [523, 659, 784, 1047].forEach((f, i) => {
+    setTimeout(() => tocarTom(f, 0.2, 'sine', 0.25), i * 150);
+  });
+}
+
+function somVencedor() {
+  if (!somAtivo) return;
+  [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => {
+    setTimeout(() => tocarTom(f, 0.25, 'sine', 0.3), i * 120);
+  });
+}
+
+function somTimerTick() {
+  if (!somAtivo) return;
+  tocarTom(880, 0.05, 'sine', 0.1);
+}
+
+// Hook sounds into game events
+const _responderOriginal = responder;
+responder = function(valor) {
+  if (valor === perguntaAtual?.palavraCorreta) somAcerto();
+  else if (valor !== undefined) somErro();
+  _responderOriginal(valor);
+};
+const _revelarOriginal = revelarResposta;
+revelarResposta = function() {
+  _revelarOriginal();
+};
+const _mostrarFaseOriginal = mostrarFase;
+mostrarFase = function(f) {
+  if (f > 0) somFase();
+  _mostrarFaseOriginal(f);
+};
+const _mostrarVencedorOriginal = mostrarVencedor;
+mostrarVencedor = function(s) {
+  somVencedor();
+  _mostrarVencedorOriginal(s);
+};
+</script>
+</body>
+</html>
